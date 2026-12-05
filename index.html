@@ -6,7 +6,12 @@
 .row-heading .rowlabel{flex:1;margin:0}
 .row-handle{flex:none;padding:2px 5px;line-height:1;color:var(--muted);cursor:grab;touch-action:none;user-select:none}
 .row-handle:active{cursor:grabbing}
-.row-handle:focus-visible{outline:2px solid #a0c9e9}
+.row-actions{display:inline-flex;gap:3px}
+.row-to-top{padding:2px 5px;line-height:1;color:var(--muted)}
+.row-to-top:hover:not(:disabled){color:var(--text);border-color:var(--muted)}
+.row-to-top:disabled{opacity:.4;cursor:default}
+@media(max-width:650px){.row-heading{flex-wrap:wrap;justify-content:center}.row-heading .rowlabel{flex-basis:100%}}
+.row-handle:focus-visible,.row-to-top:focus-visible{outline:2px solid #a0c9e9}
 .row-dragging{opacity:.5}
 .drop-before td{box-shadow:inset 0 3px var(--green)}
 .drop-after td{box-shadow:inset 0 -3px var(--green)}
@@ -102,7 +107,17 @@ function moveRow(name,target,after){
  const visibleNames=new Set(reordered);
  let index=0;
  // Keep filtered-out exposures in their current positions.
- customOrder=allRows.map(row=>visibleNames.has(row.name)?reordered[index++]:row.name);
+ applyRowOrder(allRows.map(row=>visibleNames.has(row.name)?reordered[index++]:row.name),name);
+}
+
+function sendRowToTop(name){
+ const remaining=allRows.map(row=>row.name).filter(rowName=>rowName!==name);
+ applyRowOrder([name,...remaining],name);
+ scrollArea.scrollTop=0;
+}
+
+function applyRowOrder(names,name){
+ customOrder=names;
  $('rowSort').value='custom';
  updateSaveOrder();
  render();
@@ -153,7 +168,18 @@ function exposureHeading(row,index){
   const target=visibleRows[index+(down?1:-1)];
   if(target)moveRow(row.name,target.name,down);
  });
- heading.append(handle,label);
+ const top=document.createElement('button');
+ top.type='button';
+ top.className='row-to-top';
+ top.textContent='⤒';
+ top.title='Send to top';
+ top.setAttribute('aria-label','Send '+name+' to top');
+ top.disabled=allRows[0]?.name===row.name;
+ top.addEventListener('click',()=>sendRowToTop(row.name));
+ const actions=document.createElement('div');
+ actions.className='row-actions';
+ actions.append(handle,top);
+ heading.append(actions,label);
  return heading;
 }
 
