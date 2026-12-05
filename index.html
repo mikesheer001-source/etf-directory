@@ -3,7 +3,7 @@
 .rowlabel{display:block;color:var(--muted);font-size:10px;line-height:1.2;text-align:center;margin:2px 0 5px;overflow-wrap:anywhere}.tile strong{overflow-wrap:anywhere}.tile span{white-space:nowrap;font-size:10px}@media(max-width:650px){th{padding:9px 1px;font-size:13px}td{padding:2px}.tile{padding:5px 1px;min-height:40px}.tile strong{font-size:10px}.tile span{font-size:9px}.rowlabel{font-size:9px}.tiles{gap:3px}}.inverse-toggle{display:inline-flex;align-items:center;gap:8px;padding:9px 11px;background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer;white-space:nowrap}.inverse-toggle input{min-width:0;flex:none;width:16px;height:16px;margin:0;accent-color:var(--green)}
 .row-heading{display:flex;align-items:center;gap:5px;margin-bottom:5px}
 .row-heading .rowlabel{flex:1;margin:0}
-.row-handle{flex:none;padding:2px 5px;line-height:1;color:var(--muted);cursor:grab}
+.row-handle{flex:none;padding:2px 5px;line-height:1;color:var(--muted);cursor:grab;touch-action:none;user-select:none}
 .row-handle:active{cursor:grabbing}
 .row-handle:focus-visible{outline:2px solid #a0c9e9}
 .row-dragging{opacity:.5}
@@ -46,7 +46,7 @@ function getRows(all){
 }
 function tile(f,extra=false){const a=document.createElement('a');a.className='tile '+(f.multiple<0?'inv':(f.multiple??1)===1?'base':'');a.href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(f.ticker);a.target='_blank';a.rel='noopener noreferrer';a.title=f.name+' | '+(f.isStock?'Market cap '+fmt(f.market_cap):'AUM '+fmt(f.aum))+(f.aum_date?' as of '+f.aum_date:'')+(f.aum_source?' ('+f.aum_source+')':'')+(f.multiple==null?' | Leverage not verified':'');const t=document.createElement('strong');t.textContent=f.ticker+(extra?(f.special?' · variable':' '+f.multiple+'×'):'');const s=document.createElement('span');s.textContent=fmt(f.isStock?f.market_cap:f.aum);if(f.isStock){a.classList.add('stock');const tag=document.createElement('small');tag.textContent='Mkt cap';tag.style.fontSize='9px';tag.style.color='var(--muted)';a.append(t,s,tag);return a}a.append(t,s);return a}
 const rowOrderKey='etfMatrix.rowOrder';
-let customOrder=[],allRows=[],visibleRows=[],draggedRow=null,dropRow=null;
+let customOrder=[],allRows=[],visibleRows=[],rowDrag=null,dropRow=null,scrollTimer=null;
 try {
  const saved=JSON.parse(localStorage.getItem(rowOrderKey));
  if(Array.isArray(saved?.names))customOrder=saved.names;
@@ -92,13 +92,15 @@ function clearDropTarget(){
 
 function endRowDrag(){
  clearDropTarget();
- if(draggedRow)draggedRow.classList.remove('row-dragging');
- draggedRow=null;
+ clearInterval(scrollTimer);
+ scrollTimer=null;
+ if(rowDrag)rowDrag.handle.closest('tr').classList.remove('row-dragging');
+ rowDrag=null;
 }
 
-function isAfterRow(event,row){
+function isAfterRow(y,row){
  const bounds=row.getBoundingClientRect();
- return event.clientY>bounds.top+bounds.height/2;
+ return y>bounds.top+bounds.height/2;
 }
 
 function exposureHeading(row,index){
@@ -111,17 +113,14 @@ function exposureHeading(row,index){
  const handle=document.createElement('button');
  handle.type='button';
  handle.className='row-handle';
- handle.draggable=true;
  handle.textContent='⠿';
  handle.title='Drag to reorder, or use Up and Down arrow keys';
  handle.setAttribute('aria-label','Reorder '+name+' (row '+(index+1)+')');
- handle.addEventListener('dragstart',event=>{
-  draggedRow=handle.closest('tr');
-  draggedRow.classList.add('row-dragging');
-  event.dataTransfer.effectAllowed='move';
-  event.dataTransfer.setData('text/plain',row.name);
+ handle.addEventListener('pointerdown',event=>{
+  if(event.button!==0||rowDrag)return;
+  rowDrag={handle,name:row.name,id:event.pointerId,x:event.clientX,y:event.clientY};
+  handle.setPointerCapture(event.pointerId);
  });
- handle.addEventListener('dragend',endRowDrag);
  handle.addEventListener('keydown',event=>{
   if(event.key!=='ArrowUp'&&event.key!=='ArrowDown')return;
   event.preventDefault();
@@ -134,28 +133,56 @@ function exposureHeading(row,index){
 }
 
 const matrix=$('matrix');
-matrix.addEventListener('dragover',event=>{
- if(!draggedRow)return;
- const row=event.target.closest('tr');
+const scrollArea=matrix.closest('.wrap');
+
+function updateDropTarget(){
+ const row=document.elementFromPoint(rowDrag.x,rowDrag.y)?.closest('tr');
  clearDropTarget();
- if(!row||row===draggedRow)return;
- event.preventDefault();
- event.dataTransfer.dropEffect='move';
- row.classList.add(isAfterRow(event,row)?'drop-after':'drop-before');
+ if(row?.parentElement!==matrix||row.dataset.exposure===rowDrag.name)return;
+ row.classList.add(isAfterRow(rowDrag.y,row)?'drop-after':'drop-before');
  dropRow=row;
+}
+
+function scrollWhileDragging(){
+ const bounds=scrollArea.getBoundingClientRect();
+ if(rowDrag.x<bounds.left||rowDrag.x>bounds.right)return;
+ const bottom=Math.min(bounds.bottom,window.innerHeight);
+ const top=Math.max(bounds.top,0);
+ const y=rowDrag.y;
+ if(y>=top&&y<top+50)scrollArea.scrollTop-=12;
+ else if(y<=bottom&&y>bottom-36)scrollArea.scrollTop+=12;
+ else return;
+ updateDropTarget();
+}
+
+matrix.addEventListener('pointermove',event=>{
+ if(rowDrag?.id!==event.pointerId)return;
+ if(!scrollTimer){
+  if(Math.hypot(event.clientX-rowDrag.x,event.clientY-rowDrag.y)<5)return;
+  rowDrag.handle.closest('tr').classList.add('row-dragging');
+  scrollTimer=setInterval(scrollWhileDragging,30);
+ }
+ rowDrag.x=event.clientX;
+ rowDrag.y=event.clientY;
+ updateDropTarget();
 });
-matrix.addEventListener('dragleave',event=>{
- if(!matrix.contains(event.relatedTarget))clearDropTarget();
-});
-matrix.addEventListener('drop',event=>{
- if(!draggedRow)return;
- const row=event.target.closest('tr');
- const source=draggedRow.dataset.exposure;
+matrix.addEventListener('pointerup',event=>{
+ if(rowDrag?.id!==event.pointerId)return;
+ const source=rowDrag.name;
+ if(scrollTimer){
+  rowDrag.x=event.clientX;
+  rowDrag.y=event.clientY;
+  updateDropTarget();
+ }
+ const target=dropRow;
  endRowDrag();
- if(!row||row.dataset.exposure===source)return;
- event.preventDefault();
- moveRow(source,row.dataset.exposure,isAfterRow(event,row));
+ if(target)moveRow(source,target.dataset.exposure,isAfterRow(event.clientY,target));
 });
+for(const type of ['pointercancel','lostpointercapture']){
+ matrix.addEventListener(type,event=>{
+  if(rowDrag?.id===event.pointerId)endRowDrag();
+ });
+}
 $('rowSort').addEventListener('change',()=>{
  saveRowOrder();
  render();
