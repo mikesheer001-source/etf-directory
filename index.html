@@ -9,17 +9,25 @@
 .row-handle{flex:none;padding:2px clamp(2px,.5vw,5px);line-height:1;color:var(--muted);cursor:grab;touch-action:none;user-select:none}
 .row-handle:active{cursor:grabbing}
 .row-actions{display:inline-flex;flex-wrap:wrap;justify-content:center;max-inline-size:100%;gap:3px}
-.row-to-top,.row-delete{padding:2px clamp(2px,.5vw,5px);line-height:1;color:var(--muted)}
+.row-to-top{padding:2px clamp(2px,.5vw,5px);line-height:1;color:var(--muted)}
 .row-to-top:hover:not(:disabled){color:var(--text);border-color:var(--muted)}
 .row-to-top:disabled{opacity:.4;cursor:default}
-.row-delete:hover,.row-delete:focus-visible{color:var(--red);border-color:var(--red)}
-.row-notice:not([hidden]){display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted)}
+.tile.is-shrunk{zoom:.5}
+.tiles .tile.is-shrunk{flex:0 1 auto}
+.ticker-notice:not([hidden]){display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted)}
+.ticker-menu{position:fixed;z-index:10;min-width:145px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:7px;box-shadow:0 6px 20px #0008}
+.ticker-menu button{display:block;width:100%;padding:7px 9px;text-align:left;border:0}
+.ticker-menu button:hover,.ticker-menu button:focus-visible{background:#303e4b;outline:none}
+#tickerDelete{color:var(--red)}
 @media(max-width:650px){.row-heading{flex-wrap:wrap;justify-content:center}.row-heading .rowlabel{flex-basis:100%}}
-.row-handle:focus-visible,.row-to-top:focus-visible,.row-delete:focus-visible{outline:2px solid #a0c9e9}
+.row-handle:focus-visible,.row-to-top:focus-visible{outline:2px solid #a0c9e9}
 .row-dragging{opacity:.5}
 .drop-before td{box-shadow:inset 0 3px var(--green)}
 .drop-after td{box-shadow:inset 0 -3px var(--green)}
-</style></head><body><main><header><div><h1>ETF Leverage Matrix</h1><p style="margin:4px 0 12px">Drag the handle beside an exposure to reorder rows.</p></div><button id="export">Export CSV</button></header><div class="controls"><input id="q" placeholder="Search ticker, fund or exposure" aria-label="Search"><label class="inverse-toggle"><input type="checkbox" id="hideNoInverse"> Hide rows without inverse ETFs</label><select id="rowSort" aria-label="Row order"><option value="size">AUM / market cap</option><option value="custom">Custom order</option></select><button id="saveOrder" type="button" disabled>Save order</button><span id="rowNotice" class="row-notice" hidden><span id="rowNoticeText" role="status"></span><button id="undoDelete" type="button" hidden>Undo</button></span></div><p class="status" id="status" role="status">Loading fund data…</p><div class="wrap"><table><thead><tr><th>1×</th><th>2×</th><th>3×</th><th>−1×</th><th>−2×</th><th>−3×</th></tr></thead><tbody id="matrix"></tbody></table></div><details><summary id="extraTitle">Other leverage multiples</summary><div id="extras" class="extras"></div></details><details id="incomeSection" hidden><summary id="incomeTitle">Option income</summary><div id="income" class="extras"></div></details><details id="missingSection"><summary id="missingTitle">Requested tickers absent from current ETF listing</summary><div id="missing" class="extras"></div><p class="note">Not present in the exchange ETF snapshot; may be closed, renamed, an ETN, or not an ETF. No AUM or leverage is assumed.</p></details><p class="note">AUM = fund net assets in USD; dates and sources appear in each tile's tooltip. AUM data: <a href="https://tickerinside.com/api/v1/funds.json">TickerInside</a> (CC BY 4.0), from market data and reported net assets. Missing amounts are shown as N/A. Listing universe: <a href="https://www.nasdaqtrader.com/Trader.aspx?id=SymbolDirDefs">Nasdaq Trader</a>. The 1× column shows the underlying stock (market cap) or unleveraged ETFs (AUM). Stock data from <a href="https://github.com/MeridianAlgo/TickerAtlas">TickerAtlas / Yahoo Finance</a>. The AUM / market cap sort ranks rows by primary asset size in USD, with unknown sizes last. Unmatched leveraged funds are displayed individually instead of being assigned to a broad category. Fractional leverage appears separately. Requested funds absent from the current ETF universe are flagged below. Curated mappings correct multiplier and exposure mismatches; weekly/monthly reset funds are not equivalent to daily-reset funds. Verify objectives and daily reset terms with issuers. <a href="https://github.com/mikesheer001-source/etf-directory">Source code</a>.</p></main><script>
+</style></head><body><main><header><div><h1>ETF Leverage Matrix</h1><p style="margin:4px 0 12px">Drag a row handle to reorder. Right-click a ticker for options.</p></div><button id="export">Export CSV</button></header><div class="controls"><input id="q" placeholder="Search ticker, fund or exposure" aria-label="Search"><label class="inverse-toggle"><input type="checkbox" id="hideNoInverse"> Hide rows without inverse ETFs</label><select id="rowSort" aria-label="Row order"><option value="size">AUM / market cap</option><option value="custom">Custom order</option></select><button id="saveOrder" type="button" disabled>Save order</button><span id="tickerNotice" class="ticker-notice" hidden><span id="tickerNoticeText" role="status"></span><button id="undoTickerDelete" type="button" hidden>Undo</button></span></div><p class="status" id="status" role="status">Loading fund data…</p><div class="wrap"><table><thead><tr><th>1×</th><th>2×</th><th>3×</th><th>−1×</th><th>−2×</th><th>−3×</th></tr></thead><tbody id="matrix"></tbody></table></div><details><summary id="extraTitle">Other leverage multiples</summary><div id="extras" class="extras"></div></details><details id="incomeSection" hidden><summary id="incomeTitle">Option income</summary><div id="income" class="extras"></div></details><details id="missingSection"><summary id="missingTitle">Requested tickers absent from current ETF listing</summary><div id="missing" class="extras"></div><p class="note">Not present in the exchange ETF snapshot; may be closed, renamed, an ETN, or not an ETF. No AUM or leverage is assumed.</p></details><p class="note">AUM = fund net assets in USD; dates and sources appear in each tile's tooltip. AUM data: <a href="https://tickerinside.com/api/v1/funds.json">TickerInside</a> (CC BY 4.0), from market data and reported net assets. Missing amounts are shown as N/A. Listing universe: <a href="https://www.nasdaqtrader.com/Trader.aspx?id=SymbolDirDefs">Nasdaq Trader</a>. The 1× column shows the underlying stock (market cap) or unleveraged ETFs (AUM). Stock data from <a href="https://github.com/MeridianAlgo/TickerAtlas">TickerAtlas / Yahoo Finance</a>. The AUM / market cap sort ranks rows by primary asset size in USD, with unknown sizes last. Unmatched leveraged funds are displayed individually instead of being assigned to a broad category. Fractional leverage appears separately. Requested funds absent from the current ETF universe are flagged below. Curated mappings correct multiplier and exposure mismatches; weekly/monthly reset funds are not equivalent to daily-reset funds. Verify objectives and daily reset terms with issuers. <a href="https://github.com/mikesheer001-source/etf-directory">Source code</a>.</p></main><div id="tickerMenu" class="ticker-menu" role="menu" aria-label="Ticker options" hidden>
+ <button id="tickerSize" type="button" role="menuitem">Shrink 50%</button>
+ <button id="tickerDelete" type="button" role="menuitem">Delete ticker</button>
+</div><script>
 'use strict';const $=id=>document.getElementById(id),mult=[1,2,3,-1,-2,-3];let funds=[],filtered=[],stocks={};const fmt=n=>n==null?'N/A':Intl.NumberFormat('en-US',{notation:'compact',style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
 const groups=[['S&P 500',/\bs\s*&\s*p\s*500\b|\bsp[xy][lu s]?\b/i,'SPY VOO IVV SPLG SPYM SSO SDS SH SPXL SPXS UPRO SPXU'],['Nasdaq-100',/nasdaq[ -]?100|\bqqq\b/i,'QQQ QQQM QLD QID PSQ TQQQ SQQQ'],['Russell 2000',/russell\s*2000/i,'IWM VTWO TNA TZA UWM TWM RWM'],['Dow Jones Industrial Average',/dow jones industrial|dow\s*30/i,'DIA DDM DXD DOG UDOW SDOW'],['Bitcoin',/bitcoin|\bbtc\b/i,'IBIT FBTC BITB ARKB GBTC BTC BITO BITX BITU SBIT BITI'],['Ethereum',/ethereum|\bether\b/i,'ETHA FETH ETHE ETH ETHU ETHT ETHD'],['Solana',/\bsolana\b/i,''],['XRP',/\bxrp\b/i,'XRP XRPZ XRPC TOXR GXRP XRPR XRPI XXRP XRPT UXRP XRPM'],['VIX short-term futures',/\bvix\b|volatility/i,'VXX VIXY UVXY UVIX SVIX SVXY'],['Semiconductors',/semiconductor/i,'SOXX SMH SOXL SOXS'],['Gold miners',/gold miners|gold mining/i,'GDX GDXJ NUGT DUST JNUG JDST'],['Gold',/\bgold\b/i,'GLD IAU GLDM UGL GLL'],['Silver',/\bsilver\b/i,'SLV SIVR AGQ ZSL'],['Natural gas',/natural gas/i,'UNG BOIL KOLD'],['Crude oil',/crude oil|wti oil/i,'USO UCO SCO'],['20+ year Treasury',/20\+?\s*year treasury|20 year treasury|20\+\s*yr/i,'TLT TMF TMV UBT TBT TBF'],['Tesla',/\btesla\b|\btsla\b/i,'TSLL TSLS TSLZ'],['Nvidia',/\bnvidia\b|\bnvda\b/i,'NVDL NVDS NVDQ NVDU'],['Apple',/\bapple\b|\baapl\b/i,'AAPU AAPD AAPL'],['Microsoft',/\bmicrosoft\b|\bmsft\b/i,'MSFU MSFD'],['Amazon',/\bamazon\b|\bamzn\b/i,'AMZU AMZD'],['Alphabet',/\balphabet\b|\bgoogl?\b/i,'GGLL GGLS'],['Meta',/\bmeta platforms\b|\bmeta stock\b/i,'METU METD'],['Coinbase',/\bcoinbase\b|\bcoin\b/i,'CONL CONY'],['Strategy / MicroStrategy',/microstrategy|\bmstr\b|strategy stock/i,'MSTU MSTX MSTZ'],['Financials',/financial sector|financial bull|financial bear|financial select/i,'XLF FAS FAZ'],['Biotech',/biotech/i,'XBI IBB LABU LABD'],['Technology sector',/technology select|technology bull|technology bear/i,'XLK TECL TECS'],['China large cap',/china large cap|ftse china 50/i,'FXI YINN YANG']];
 const curated={"XRP":["XRP",1],"XRPZ":["XRP",1],"XRPC":["XRP",1],"TOXR":["XRP",1],"GXRP":["XRP",1],"XRPR":["XRP",1],"XRPI":["XRP",1],"XXRP":["XRP",2],"XRPT":["XRP",2],"UXRP":["XRP",2],"XRPM":["XRP",null],"SPY":["S&P 500",1],"VOO":["S&P 500",1],"IVV":["S&P 500",1],"SPLG":["S&P 500",1],"SPYM":["S&P 500",1],"SSO":["S&P 500",2],"SPUU":["S&P 500",2],"SPXL":["S&P 500",3],"UPRO":["S&P 500",3],"SH":["S&P 500",-1],"SPDN":["S&P 500",-1],"SDS":["S&P 500",-2],"SPXS":["S&P 500",-3],"SPXU":["S&P 500",-3],"QQQ":["Nasdaq-100",1],"QQQM":["Nasdaq-100",1],"QLD":["Nasdaq-100",2],"QQQW":["Nasdaq-100",2],"MQQQ":["Nasdaq-100",2],"TQQQ":["Nasdaq-100",3],"PSQ":["Nasdaq-100",-1],"QID":["Nasdaq-100",-2],"SQQQ":["Nasdaq-100",-3],"DIA":["Dow Jones Industrial Average",1],"DDM":["Dow Jones Industrial Average",2],"UDOW":["Dow Jones Industrial Average",3],"DOG":["Dow Jones Industrial Average",-1],"DXD":["Dow Jones Industrial Average",-2],"SDOW":["Dow Jones Industrial Average",-3],"IWM":["Russell 2000",1],"VTWO":["Russell 2000",1],"UWM":["Russell 2000",2],"TNA":["Russell 2000",3],"URTY":["Russell 2000",3],"RWM":["Russell 2000",-1],"TWM":["Russell 2000",-2],"TZA":["Russell 2000",-3],"TLT":["20+ year Treasury",1],"SPTL":["20+ year Treasury",1],"UBT":["20+ year Treasury",2],"TMF":["20+ year Treasury",3],"TBF":["20+ year Treasury",-1],"TBT":["20+ year Treasury",-2],"TMV":["20+ year Treasury",-3],"TTT":["20+ year Treasury",-3],"IEF":["7–10 year Treasury (IEF)",1],"UST":["7–10 year Treasury (IEF)",2],"TBX":["7–10 year Treasury (IEF)",-1],"PST":["7–10 year Treasury (IEF)",-2],"GLD":["Gold",1],"IAU":["Gold",1],"GLDM":["Gold",1],"UGL":["Gold",2],"UGLD":["Gold",2],"GLL":["Gold",-2],"SLV":["Silver",1],"SIVR":["Silver",1],"AGQ":["Silver",2],"ZSL":["Silver",-2],"USO":["Crude oil",1],"OIL":["Crude oil",1],"UCO":["Crude oil",2],"SCO":["Crude oil",-2],"UNG":["Natural gas",1],"BOIL":["Natural gas",2],"KOLD":["Natural gas",-2],"XLK":["Technology sector",1],"ROM":["Technology sector",2],"TECL":["Technology sector",3],"REW":["Technology sector",-2],"TECS":["Technology sector",-3],"XLF":["Financials",1],"UYG":["Financials",2],"FAS":["Financials",3],"SKF":["Financials",-2],"FAZ":["Financials",-3],"XLE":["Energy",1],"ERX":["Energy",2],"ERY":["Energy",-2],"XOP":["Oil & gas exploration / production",1],"GUSH":["Oil & gas exploration / production",2],"DRIP":["Oil & gas exploration / production",-2],"XLRE":["Real estate",1],"URE":["Real estate",2],"DRN":["Real estate",3],"REK":["Real estate",-1],"SRS":["Real estate",-2],"DRV":["Real estate",-3],"XLV":["Healthcare",1],"RXL":["Healthcare",2],"CURE":["Healthcare",3],"RXD":["Healthcare",-2],"EEM":["Emerging markets",1],"EET":["Emerging markets",2],"EDC":["Emerging markets",3],"EUM":["Emerging markets",-1],"EEV":["Emerging markets",-2],"EDZ":["Emerging markets",-3],"FXI":["China large cap",1],"XPP":["China large cap",2],"YINN":["China large cap",3],"FXP":["China large cap",-2],"YANG":["China large cap",-3],"KWEB":["China internet",1],"CWEB":["China internet",2],"ASHR":["China A shares",1],"CHAU":["China A shares",2],"IBIT":["Bitcoin",1],"FBTC":["Bitcoin",1],"BITB":["Bitcoin",1],"ARKB":["Bitcoin",1],"GBTC":["Bitcoin",1],"BTC":["Bitcoin",1],"BITO":["Bitcoin",1],"BITU":["Bitcoin",2],"BITX":["Bitcoin",2],"BTCL":["Bitcoin",2],"BITI":["Bitcoin",-1],"SBIT":["Bitcoin",-2],"ETHA":["Ethereum",1],"FETH":["Ethereum",1],"ETHE":["Ethereum",1],"ETH":["Ethereum",1],"ETHU":["Ethereum",2],"ETHT":["Ethereum",2],"ETU":["Ethereum",2],"SETH":["Ethereum",-1],"ETHD":["Ethereum",-2],"VXX":["VIX short-term futures",1],"VIXY":["VIX short-term futures",1],"VIXM":["VIX mid-term futures",1],"ZVOL":["VIX mid-term futures",-1],"VXZ":["VIX mid-term futures",1],"UVIX":["VIX short-term futures",2],"SVIX":["VIX short-term futures",-1],"XBI":["Biotech",1],"IBB":["Biotech",1],"BIB":["Biotech",2],"LABU":["Biotech",3],"BIS":["Biotech",-2],"LABD":["Biotech",-3],"SOXX":["Semiconductors",1],"SMH":["Semiconductors",1],"USD":["Semiconductors",2],"SOXL":["Semiconductors",3],"SSG":["Semiconductors",-2],"SOXS":["Semiconductors",-3],"NVDL":["Nvidia",2],"NVDX":["Nvidia",2],"NVDU":["Nvidia",2],"NVDD":["Nvidia",-1],"NVDQ":["Nvidia",-2],"MSTU":["Strategy / MicroStrategy",2],"MSTX":["Strategy / MicroStrategy",2],"MSTZ":["Strategy / MicroStrategy",-2],"EWZ":["Brazil",1],"BRZU":["Brazil",2],"BZQ":["Brazil",-2],"INDA":["India",1],"INDL":["India",2],"EFA":["Developed markets (EAFE)",1],"EFO":["Developed markets (EAFE)",2],"EFZ":["Developed markets (EAFE)",-1],"EFU":["Developed markets (EAFE)",-2],"VGK":["Europe",1],"EURL":["Europe",3],"EWJ":["Japan",1],"EZJ":["Japan",2],"EWV":["Japan",-2],"IJR":["Small-cap (S&P 600)",1],"SAA":["Small-cap (S&P 600)",2],"SBB":["Small-cap (S&P 600)",-1],"SDD":["Small-cap (S&P 600)",-2],"MDY":["Mid-cap (S&P 400)",1],"MVV":["Mid-cap (S&P 400)",2],"UMDD":["Mid-cap (S&P 400)",3],"MYY":["Mid-cap (S&P 400)",-1],"MZZ":["Mid-cap (S&P 400)",-2],"MIDZ":["Mid-cap (S&P 400)",-3],"XLY":["Consumer discretionary",1],"UCC":["Consumer discretionary",2],"WANT":["Consumer discretionary",3],"SCC":["Consumer discretionary",-2],"XLU":["Utilities",1],"FXU":["Utilities",1],"UPW":["Utilities",2],"UTSL":["Utilities",3],"SDP":["Utilities",-2],"UVXY":["VIX short-term futures",1.5],"SVXY":["VIX short-term futures",-0.5],"SVOL":["VIX short-term futures",null],"NVDS":["Nvidia",-1.5],"UTL":["Utilities",null],"SDT":["Small-cap (S&P 600)",null]};const requested=["XRP","XRPZ","XRPC","TOXR","GXRP","XRPR","XRPI","XXRP","XRPT","UXRP","XRPM","SPY","SPDN","SSO","SPUU","SPXL","UPRO","SH","SDS","SPXS","QQQ","QQQW","MQQQ","QLD","ROM","TQQQ","PSQ","QID","SQQQ","DIA","DDM","UDOW","DOG","DXD","SDOW","IWM","UWM","URTY","TNA","RWM","TWM","TZA","TLT","SPTL","UBT","TMF","TBF","TBT","TMV","TTT","IEF","UST","TBX","PST","GLD","UGL","GLL","SLV","AGQ","ZSL","USO","OIL","UCO","GUSH","SCO","DRIP","UNG","BOIL","KOLD","XLK","TECL","SOXL","TECS","SOXS","XLF","UYG","FAS","SKF","FAZ","XLE","ERX","ERY","XLRE","DRN","REK","SRS","DRV","XLV","CURE","RXD","EEM","EET","EDC","EUM","EDZ","FXI","CWEB","XPP","CHAU","YANG","BITO","BITU","BITX","ETU","ETHU","ETHT","BTCL","MSTU","BITI","SBIT","ETHD","SETH","VXX","SVOL","UVXY","SVIX","XBI","BIB","LABU","BIS","LABD","SOXX","NVDS","NVDD","NVDX","USD","NVDL","EWZ","BRZU","BZQ","INDA","INDL","EFA","EURL","EFZ","EWJ","EZJ","EWV","IJR","SAA","UMDD","SBB","SDT","XLY","WANT","XLU","FXU","UTL"];const priority=["S&P 500","Nasdaq-100","Dow Jones Industrial Average","Russell 2000","20+ year Treasury","7–10 year Treasury (IEF)","Gold","Silver","Crude oil","Natural gas","Technology sector","Financials","Energy","Oil & gas exploration / production","Real estate","Healthcare","Emerging markets","China large cap","China internet","China A shares","Bitcoin","Ethereum","VIX short-term futures","Biotech","Semiconductors","Nvidia","Strategy / MicroStrategy","Brazil","India","Developed markets (EAFE)","Europe","Japan","Small-cap (S&P 600)","Mid-cap (S&P 400)","Consumer discretionary","Utilities"];const primary={"S&P 500":["SPY","VOO","IVV","SPYM"],"Nasdaq-100":["QQQ","QQQM"],"Dow Jones Industrial Average":["DIA"],"Russell 2000":["IWM","VTWO"],"20+ year Treasury":["TLT"],"7–10 year Treasury (IEF)":["IEF"],"Gold":["GLD","IAU","GLDM"],"Silver":["SLV","SIVR"],"Crude oil":["USO"],"Natural gas":["UNG"],"Technology sector":["XLK"],"Financials":["XLF"],"Energy":["XLE"],"Oil & gas exploration / production":["XOP"],"Real estate":["XLRE"],"Healthcare":["XLV"],"Emerging markets":["EEM"],"China large cap":["FXI"],"China internet":["KWEB"],"China A shares":["ASHR"],"Bitcoin":["IBIT","FBTC","BITB"],"Ethereum":["ETHA","FETH"],"VIX short-term futures":["VIXY","VXX"],"VIX mid-term futures":["VIXM","VXZ"],"Biotech":["XBI"],"Semiconductors":["SOXX"],"Brazil":["EWZ"],"India":["INDA"],"Developed markets (EAFE)":["EFA"],"Europe":["VGK"],"Japan":["EWJ"],"Small-cap (S&P 600)":["IJR"],"Mid-cap (S&P 400)":["MDY"],"Consumer discretionary":["XLY"],"Utilities":["XLU"],"Gold miners":["GDX"]};
@@ -83,20 +91,133 @@ function tile(f,extra=false){
   a.append(tag);
  }
  if(f.isStock)a.classList.add('stock');
+ configureTickerTile(a,f.ticker);
  return a;
 }
+
+const tickerPrefsKey='etfMatrix.tickerPreferences';
+let tickerPrefs={},menuTile=null,lastDeletedTicker=null,missingTickers=[];
+try{tickerPrefs=JSON.parse(localStorage.getItem(tickerPrefsKey))??{};}catch{}
+
+function configureTickerTile(element,ticker){
+ element.dataset.ticker=ticker;
+ element.setAttribute('aria-haspopup','menu');
+ element.classList.toggle('is-shrunk',Boolean(tickerPrefs[ticker]?.shrunk));
+}
+
+function tickerVisible(ticker){
+ return !tickerPrefs[ticker]?.deleted;
+}
+
+const tickerMenu=$('tickerMenu'),tickerSize=$('tickerSize'),tickerDelete=$('tickerDelete');
+const tickerNotice=$('tickerNotice'),tickerNoticeText=$('tickerNoticeText'),undoTickerDelete=$('undoTickerDelete');
+
+function showTickerMenu(tile,x,y){
+ menuTile=tile;
+ const ticker=tile.dataset.ticker;
+ tickerSize.textContent=tickerPrefs[ticker]?.shrunk?'Restore size':'Shrink 50%';
+ tickerMenu.setAttribute('aria-label',ticker+' options');
+ tickerMenu.hidden=false;
+ tickerMenu.style.left=Math.max(4,Math.min(x,window.innerWidth-tickerMenu.offsetWidth-4))+'px';
+ tickerMenu.style.top=Math.max(4,Math.min(y,window.innerHeight-tickerMenu.offsetHeight-4))+'px';
+ tickerSize.focus({preventScroll:true});
+}
+
+function closeTickerMenu(restoreFocus=false){
+ const tile=menuTile;
+ tickerMenu.hidden=true;
+ menuTile=null;
+ if(restoreFocus)tile?.focus({preventScroll:true});
+}
+
+function openTickerMenu(event){
+ const tile=event.target.closest('[data-ticker]');
+ if(!tile)return;
+ event.preventDefault();
+ const bounds=tile.getBoundingClientRect();
+ const atPointer=event.type==='contextmenu'&&(event.clientX||event.clientY);
+ showTickerMenu(tile,atPointer?event.clientX:bounds.left,atPointer?event.clientY:bounds.bottom);
+}
+
+document.addEventListener('contextmenu',openTickerMenu);
+document.addEventListener('keydown',event=>{
+ if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){
+  openTickerMenu(event);
+  return;
+ }
+ if(!menuTile)return;
+ if(event.key==='Escape'||event.key==='Tab'){
+  if(event.key==='Escape')event.preventDefault();
+  closeTickerMenu(true);
+ }else if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+  event.preventDefault();
+  (document.activeElement===tickerSize?tickerDelete:tickerSize).focus();
+ }
+});
+document.addEventListener('pointerdown',event=>{
+ if(menuTile&&!tickerMenu.contains(event.target))closeTickerMenu();
+});
+document.addEventListener('scroll',()=>{if(menuTile)closeTickerMenu(true);},true);
+window.addEventListener('resize',()=>{if(menuTile)closeTickerMenu(true);});
+
+function updateTickerPreference(ticker,key,value){
+ try{
+  const stored=JSON.parse(localStorage.getItem(tickerPrefsKey))??tickerPrefs;
+  const updated={...stored,[ticker]:{...stored[ticker],[key]:value}};
+  if(!updated[ticker].deleted&&!updated[ticker].shrunk)delete updated[ticker];
+  localStorage.setItem(tickerPrefsKey,JSON.stringify(updated));
+  tickerPrefs=updated;
+  return true;
+ }catch{
+  tickerNotice.hidden=false;
+  tickerNoticeText.textContent='Could not save the ticker change. Try again.';
+  return false;
+ }
+}
+
+tickerSize.addEventListener('click',()=>{
+ const ticker=menuTile.dataset.ticker;
+ const shrunk=!tickerPrefs[ticker]?.shrunk;
+ if(updateTickerPreference(ticker,'shrunk',shrunk)){
+  for(const tile of document.querySelectorAll('[data-ticker="'+CSS.escape(ticker)+'"]')){
+   tile.classList.toggle('is-shrunk',shrunk);
+  }
+  if(!lastDeletedTicker)tickerNotice.hidden=true;
+ }
+ closeTickerMenu(true);
+});
+
+tickerDelete.addEventListener('click',()=>{
+ const ticker=menuTile.dataset.ticker;
+ if(!updateTickerPreference(ticker,'deleted',true)){
+  closeTickerMenu(true);
+  return;
+ }
+ lastDeletedTicker=ticker;
+ tickerNotice.hidden=false;
+ tickerNoticeText.textContent='Deleted '+ticker+'.';
+ undoTickerDelete.hidden=false;
+ render();
+ undoTickerDelete.focus({preventScroll:true});
+});
+
+undoTickerDelete.addEventListener('click',()=>{
+ const ticker=lastDeletedTicker;
+ if(!ticker||!updateTickerPreference(ticker,'deleted',false))return;
+ lastDeletedTicker=null;
+ undoTickerDelete.hidden=true;
+ tickerNoticeText.textContent='Restored '+ticker+'.';
+ render();
+ const tile=document.querySelector('[data-ticker="'+CSS.escape(ticker)+'"]');
+ (tile??$('q')).focus({preventScroll:true});
+});
+
 const rowOrderKey='etfMatrix.rowOrder';
-const deletedRowsKey='etfMatrix.deletedRows';
 let customOrder=[],savedOrder=customOrder,allRows=[],visibleRows=[],rowDrag=null,dropRow=null,scrollTimer=null;
-let deletedRows=new Set(),lastDeletedRow=null;
 try {
  const saved=JSON.parse(localStorage.getItem(rowOrderKey));
  if(Array.isArray(saved?.names))customOrder=savedOrder=saved.names;
  if(saved?.sort==='custom')$('rowSort').value='custom';
-}catch{}
-try {
- const names=JSON.parse(localStorage.getItem(deletedRowsKey));
- if(Array.isArray(names))deletedRows=new Set(names);
 }catch{}
 
 function storeRowOrder(names){
@@ -159,35 +280,6 @@ function applyRowOrder(names,name){
  $('matrix').rows[rowIndex].querySelector('.row-handle').focus({preventScroll:true});
 }
 
-function updateDeletedRow(name,deleted){
- const notice=$('rowNotice'),undo=$('undoDelete');
- notice.hidden=false;
- try {
-  const saved=JSON.parse(localStorage.getItem(deletedRowsKey));
-  const names=new Set(Array.isArray(saved)?saved:deletedRows);
-  if(deleted)names.add(name);
-  else names.delete(name);
-  localStorage.setItem(deletedRowsKey,JSON.stringify([...names]));
-  deletedRows=names;
- }catch{
-  $('rowNoticeText').textContent='Could not save the change. Try again.';
-  return false;
- }
- lastDeletedRow=deleted?name:null;
- undo.hidden=!lastDeletedRow;
- const label=name.replace(/^Unmapped: /,'');
- $('rowNoticeText').textContent=deleted?'Deleted '+label+'.':'Restored '+label+'.';
- render();
- return true;
-}
-
-$('undoDelete').addEventListener('click',()=>{
- const name=lastDeletedRow;
- if(!name||!updateDeletedRow(name,false))return;
- const index=visibleRows.findIndex(row=>row.name===name);
- (matrix.rows[index]?.querySelector('.row-delete')??$('q')).focus({preventScroll:true});
-});
-
 function clearDropTarget(){
  if(dropRow)dropRow.classList.remove('drop-before','drop-after');
  dropRow=null;
@@ -237,22 +329,11 @@ function exposureHeading(row,index){
  top.textContent='⤒';
  top.title='Send to top';
  top.setAttribute('aria-label','Send '+name+' to top');
- top.disabled=allRows.find(item=>!deletedRows.has(item.name))?.name===row.name;
+ top.disabled=allRows.find(hasTicker)?.name===row.name;
  top.addEventListener('click',()=>sendRowToTop(row.name));
- const remove=document.createElement('button');
- remove.type='button';
- remove.className='row-delete';
- remove.textContent='×';
- remove.title='Delete row';
- remove.setAttribute('aria-label','Delete '+name+' row');
- remove.addEventListener('click',()=>{
-  if(!updateDeletedRow(row.name,true))return;
-  const next=matrix.rows[Math.min(index,matrix.rows.length-1)];
-  (next?.querySelector('.row-delete')??$('undoDelete')).focus({preventScroll:true});
- });
  const actions=document.createElement('div');
  actions.className='row-actions';
- actions.append(handle,top,remove);
+ actions.append(handle,top);
  heading.append(actions,label);
  return heading;
 }
@@ -314,18 +395,24 @@ $('rowSort').addEventListener('change',()=>{
  render();
 });
 
+function hasTicker(row){
+ return row.cells.some(cell=>cell.length);
+}
+
 function render(){
+ closeTickerMenu();
  endRowDrag();
  const q=$('q').value.trim().toLowerCase(),rankedRows=getRows(funds);
+ for(const row of rankedRows)row.cells=row.cells.map(cell=>cell.filter(f=>tickerVisible(f.ticker)));
  allRows=$('rowSort').value==='custom'?applyCustomOrder(rankedRows):rankedRows;
  const matches=f=>(f.ticker+' '+f.name+' '+f.group).toLowerCase().includes(q);
- const hideNoInverse=$('hideNoInverse').checked,inverseGroups=new Set(funds.filter(f=>f.group&&!f.special&&f.multiple<0).map(f=>f.group));
- const matchingRows=allRows.filter(r=>!deletedRows.has(r.name)&&(!q||r.name.toLowerCase().includes(q)||r.cells.flat().some(matches)));
+ const activeFunds=funds.filter(f=>tickerVisible(f.ticker));
+ const hideNoInverse=$('hideNoInverse').checked,inverseGroups=new Set(activeFunds.filter(f=>f.group&&!f.special&&f.multiple<0).map(f=>f.group));
+ const matchingRows=allRows.filter(r=>hasTicker(r)&&(!q||r.name.toLowerCase().includes(q)||r.cells.flat().some(matches)));
  const rows=matchingRows.filter(r=>!hideNoInverse||inverseGroups.has(r.name));
  visibleRows=rows;
  const cmp=(a,b)=>(b.aum??-1)-(a.aum??-1)||a.ticker.localeCompare(b.ticker);
  filtered=rows.flatMap(r=>r.cells.flat());
- const activeFunds=funds.filter(f=>!deletedRows.has(f.group));
  const extras=activeFunds.filter(f=>f.group&&!f.special&&(f.multiple>1||f.multiple<0)&&!mult.includes(f.multiple)&&(!hideNoInverse||inverseGroups.has(f.group))&&(!q||matches(f))).sort(cmp);
  const income=activeFunds.filter(f=>f.strategy==='Option income'&&(!hideNoInverse||inverseGroups.has(f.group))&&(!q||matches(f)));
  filtered.push(...extras,...income);
@@ -349,10 +436,21 @@ function render(){
  $('incomeSection').open=Boolean(q&&income.length);
  $('incomeTitle').textContent='Option-income ETFs ('+income.length+')';
  $('income').replaceChildren(...income.map(f=>tile(f)));
+ const missing=missingTickers.filter(tickerVisible);
+ $('missingSection').hidden=!missing.length;
+ $('missingTitle').textContent='Requested tickers absent from current ETF listing ('+missing.length+')';
+ $('missing').replaceChildren(...missing.map(ticker=>{
+  const element=document.createElement('span');
+  element.className='tile base';
+  element.textContent=ticker+' · not listed';
+  element.tabIndex=0;
+  configureTickerTile(element,ticker);
+  return element;
+ }));
  $('status').textContent=rows.length+' exposures • '+filtered.length+' matched funds • '+filtered.filter(f=>f.aum!=null||f.market_cap!=null).length+' with size data • '+window.snapshot
   +(q&&hideNoInverse&&!rows.length&&matchingRows.length?' • Turn off “Hide rows without inverse ETFs” to see matches.':'');
 }
 for(const id of ['q','hideNoInverse'])$(id).addEventListener(id==='q'?'input':'change',render);$('export').onclick=()=>{const q=v=>'"'+String(v??'').replaceAll('"','""')+'"';const csv=[['ticker','name','exposure','leverage','aum_usd','market_cap_usd','data_date','data_source'].join(','),...filtered.map(f=>[f.ticker,f.name,f.group,f.multiple??f.strategy??'unverified',f.aum,f.market_cap,f.aum_date,f.aum_source].map(q).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='etf-leverage.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 try{$('hideNoInverse').checked=localStorage.getItem('hideNoInverse')==='true';$('hideNoInverse').addEventListener('change',()=>localStorage.setItem('hideNoInverse',String($('hideNoInverse').checked)));}catch(e){}
-fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{stocks=d.stocks||{};funds=d.funds.map(f=>{const c=curated[f.ticker];return {...f,group:group(f),multiple:c?c[1]:f.multiple,strategy:f.ticker==='XRPM'?'Option income':null,special:['SVOL','UTL','SDT','XRPM'].includes(f.ticker)}});const found=new Set(funds.map(f=>f.ticker));const missing=requested.filter(t=>!found.has(t));$('missingTitle').textContent='Requested tickers absent from current ETF listing ('+missing.length+')';$('missingSection').hidden=!missing.length;for(const t of missing){const x=document.createElement('span');x.className='tile base';x.textContent=t+' · not listed';$('missing').append(x)};window.snapshot=d.updated;render()}).catch(e=>{$('status').textContent='Data unavailable: '+e.message+'. Check deployment.'});
+fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{stocks=d.stocks||{};funds=d.funds.map(f=>{const c=curated[f.ticker];return {...f,group:group(f),multiple:c?c[1]:f.multiple,strategy:f.ticker==='XRPM'?'Option income':null,special:['SVOL','UTL','SDT','XRPM'].includes(f.ticker)}});const found=new Set(funds.map(f=>f.ticker));missingTickers=requested.filter(t=>!found.has(t));window.snapshot=d.updated;render()}).catch(e=>{$('status').textContent='Data unavailable: '+e.message+'. Check deployment.'});
 </script></body></html>
